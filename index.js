@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 const app = express();
 app.use(express.json());
 
-const tarefas = [];
+let tarefas = [];
 
 app.get("/tarefas", (req, res) => {
   return res.json(tarefas);
@@ -13,7 +13,7 @@ app.get("/tarefas", (req, res) => {
 app.post("/tarefas", (req, res) => {
   const { titulo } = req.body;
 
-  if (typeof titulo === "string" || titulo.trim() === "") {
+  if (typeof titulo !== "string" || titulo.trim() === "") {
     return res.status(400).json({ erro: "o Campo titulo é obrigatório!" });
   }
 
@@ -31,7 +31,7 @@ app.get("/tarefas/:id", (req, res) => {
     return res.status(404).json({ erro: "Tarefa não encontrada!" });
   }
 
-  return res.status(201).json(tarefa);
+  return res.status(200).json(tarefa);
 });
 
 app.put("/tarefas/:id", (req, res) => {
@@ -51,6 +51,40 @@ app.put("/tarefas/:id", (req, res) => {
   tarefa.titulo = titulo;
   return res.status(200).json(tarefa);
 });
+
+app.delete("/tarefas/:id", (req, res) => {
+  const id = req.params.id;
+
+  const tamanhoOriginal = tarefas.length;
+  const restantes = tarefas.filter((t) => t.id !== id);
+
+  if (restantes.length === tamanhoOriginal) {
+    return res.status(404).json({ erro: "tarefa não encontrada!" });
+  }
+
+  tarefas = restantes;
+  return res
+    .status(200)
+    .json({ mensagem: "Sua tarfa foi excluída com sucesso!" });
+});
+
+app.patch("/tarefas/:id",(req, res)=>{
+    const id = req.params.id
+
+    const tarefa = tarefas.find((t)=> t.id === id)
+    if(!tarefa){
+        return res.status(404).json({erro: "Tarefa não encontrada!"})
+    }
+
+    const { concluido } = req.body
+
+    if(typeof concluido !== "boolean"){
+        return res.status(400).json({erro: "o campo concluido precisa ser preenchido com 'TRUE' ou 'FALSE'"})
+    }
+
+    tarefa.concluido = concluido
+    return res.status(200).json(tarefa)
+})
 
 app.listen(3344, () => {
   console.log("Servidor Rodando!");
