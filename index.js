@@ -6,11 +6,22 @@ app.use(express.json());
 
 let tarefas = [];
 
+app.use((req,res,next)=>{
+  console.log("Verificando Requisição...")
+  const metodo = req.method
+  console.log(`Método utilizado: ${metodo}`)
+  next();
+})
+
 app.get("/tarefas", (req, res) => {
   return res.json(tarefas);
 });
 
-app.post("/tarefas", (req, res) => {
+app.post("/tarefas", (req, res, next) => {
+  console.log("Alguém está tentando criar uma tarefa!")
+
+  next()
+},(req, res) => {
   const { titulo } = req.body;
 
   if (typeof titulo !== "string" || titulo.trim() === "") {
@@ -85,7 +96,6 @@ app.patch("/tarefas/:id",(req, res)=>{
     tarefa.concluido = concluido
     return res.status(200).json(tarefa)
 })
-
 app.listen(3344, () => {
   console.log("Servidor Rodando!");
 });
