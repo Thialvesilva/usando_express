@@ -13,7 +13,17 @@ app.use((req,res,next)=>{
   next();
 })
 
-app.get("/tarefas", (req, res) => {
+function VerificandoAcesso(req, res, next){
+   console.log("Verificando acesso...")
+  const autorizado = true 
+  if(autorizado !== true){
+    return res.status(403).json({erro: "Acesso negado!"})
+  }
+
+  next()
+}
+
+app.get("/tarefas", VerificandoAcesso, (req, res) => {
   return res.json(tarefas);
 });
 
@@ -63,7 +73,7 @@ app.put("/tarefas/:id", (req, res) => {
   return res.status(200).json(tarefa);
 });
 
-app.delete("/tarefas/:id", (req, res) => {
+app.delete("/tarefas/:id", VerificandoAcesso, (req, res) => {
   const id = req.params.id;
 
   const tamanhoOriginal = tarefas.length;
