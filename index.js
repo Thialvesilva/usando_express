@@ -6,43 +6,50 @@ app.use(express.json());
 
 let tarefas = [];
 
-app.use((req,res,next)=>{
-  console.log("Verificando Requisição...")
-  const metodo = req.method
-  console.log(`Método utilizado: ${metodo}`)
+app.use((req, res, next) => {
+  console.log("Verificando Requisição...");
+  const metodo = req.method;
+  console.log(`Método utilizado: ${metodo}`);
   next();
-})
+});
 
-function VerificandoAcesso(req, res, next){
-   console.log("Verificando acesso...")
-  const autorizado = true 
-  if(autorizado !== true){
-    return res.status(403).json({erro: "Acesso negado!"})
+function VerificandoAcesso(req, res, next) {
+  console.log("Verificando acesso...");
+  const autorizado = true;
+  if (autorizado !== true) {
+    return res.status(403).json({ erro: "Acesso negado!" });
   }
 
-  next()
+  next();
 }
 
 app.get("/tarefas", VerificandoAcesso, (req, res) => {
   return res.json(tarefas);
 });
 
-app.post("/tarefas", (req, res, next) => {
-  console.log("Alguém está tentando criar uma tarefa!")
+app.post(
+  "/tarefas",
+  (req, res, next) => {
+    console.log("Alguém está tentando criar uma tarefa!");
 
-  next()
-},(req, res) => {
-  const { titulo } = req.body;
+    next();
+  },
+  (req, res, next) => {
+    try {
+      const { titulo } = req.body;
 
-  if (typeof titulo !== "string" || titulo.trim() === "") {
-    return res.status(400).json({ erro: "o Campo titulo é obrigatório!" });
-  }
+      if (typeof titulo !== "string" || titulo.trim() === "") {
+        return res.status(400).json({ erro: "o Campo titulo é obrigatório!" });
+      }
 
-  const novaTarefa = { id: randomUUID(), titulo };
-  tarefas.push(novaTarefa); // coloca a nova tarefa no final do array tarefas
-
-  return res.status(201).json(novaTarefa); //envia a resposta para o servidor
-});
+      const novaTarefa = { id: randomUUID(), titulo };
+      tarefas.push(novaTarefa); // coloca a nova tarefa no final do array tarefas
+      return res.status(201).json(novaTarefa); //envia a resposta para o servidor
+    } catch (erro) {
+      return next(erro);
+    }
+  },
+);
 
 app.get("/tarefas/:id", (req, res) => {
   const id = req.params.id;
@@ -89,23 +96,32 @@ app.delete("/tarefas/:id", VerificandoAcesso, (req, res) => {
     .json({ mensagem: "Sua tarfa foi excluída com sucesso!" });
 });
 
-app.patch("/tarefas/:id",(req, res)=>{
-    const id = req.params.id
+app.patch("/tarefas/:id", (req, res) => {
+  const id = req.params.id;
 
-    const tarefa = tarefas.find((t)=> t.id === id)
-    if(!tarefa){
-        return res.status(404).json({erro: "Tarefa não encontrada!"})
-    }
+  const tarefa = tarefas.find((t) => t.id === id);
+  if (!tarefa) {
+    return res.status(404).json({ erro: "Tarefa não encontrada!" });
+  }
 
-    const { concluido } = req.body
+  const { concluido } = req.body;
 
-    if(typeof concluido !== "boolean"){
-        return res.status(400).json({erro: "o campo concluido precisa ser preenchido com 'TRUE' ou 'FALSE'"})
-    }
+  if (typeof concluido !== "boolean") {
+    return res.status(400).json({
+      erro: "o campo concluido precisa ser preenchido com 'TRUE' ou 'FALSE'",
+    });
+  }
 
-    tarefa.concluido = concluido
-    return res.status(200).json(tarefa)
-})
+  tarefa.concluido = concluido;
+  return res.status(200).json(tarefa);
+});
+
+app.use((erro, req, res, next) => {
+  return res.status(500).json({
+    erro: "Ocorreu um erro interno",
+  });
+});
+
 app.listen(3344, () => {
   console.log("Servidor Rodando!");
 });
