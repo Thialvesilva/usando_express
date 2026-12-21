@@ -46,7 +46,7 @@ app.post(
       tarefas.push(novaTarefa); // coloca a nova tarefa no final do array tarefas
       return res.status(201).json(novaTarefa); //envia a resposta para o servidor
     } catch (erro) {
-      return next(erro);
+      return next(new Error("Falha ao salvar tarefa!"));
     }
   },
 );
@@ -117,8 +117,10 @@ app.patch("/tarefas/:id", (req, res) => {
 });
 
 app.use((erro, req, res, next) => {
+  console.log(erro.message);
+
   return res.status(500).json({
-    erro: "Ocorreu um erro interno",
+    erro: erro.message,
   });
 });
 
