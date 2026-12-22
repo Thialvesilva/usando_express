@@ -23,15 +23,16 @@ function VerificandoAcesso(req, res, next) {
   next();
 }
 
-app.get("/tarefas", VerificandoAcesso, (req, res) => {
-  return res.json(tarefas);
+app.get("/tarefas", VerificandoAcesso, async (req, res) => {
+    const tarefas = await buscarTarefasNoBanco();
+    
+    return res.json(tarefas);
 });
 
 app.post(
   "/tarefas",
   (req, res, next) => {
     console.log("Alguém está tentando criar uma tarefa!");
-
     next();
   },
   (req, res, next) => {
