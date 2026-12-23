@@ -1,5 +1,5 @@
 import express from "express";
-import { randomUUID } from "node:crypto";
+import pool from "./database.js";
 
 const app = express();
 app.use(express.json());
@@ -24,9 +24,9 @@ function VerificandoAcesso(req, res, next) {
 }
 
 app.get("/tarefas", VerificandoAcesso, async (req, res) => {
-    const tarefas = await buscarTarefasNoBanco();
-    
-    return res.json(tarefas);
+  const [resultado] = await pool.query("SELECT * FROM tarefas");
+
+  return res.json(resultado);
 });
 
 app.post(
@@ -35,7 +35,7 @@ app.post(
     console.log("Alguém está tentando criar uma tarefa!");
     next();
   },
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const { titulo } = req.body;
 
@@ -43,9 +43,14 @@ app.post(
         return res.status(400).json({ erro: "o Campo titulo é obrigatório!" });
       }
 
-      const novaTarefa = { id: randomUUID(), titulo };
-      tarefas.push(novaTarefa); // coloca a nova tarefa no final do array tarefas
-      return res.status(201).json(novaTarefa); //envia a resposta para o servidor
+      const [resultado] = await pool.query(
+        "INSERT INTO tarefas(titulo, concluido) VALUES(?, ?)",
+        [titulo, false],
+      );
+      const id = resultado.insertId
+      const novatarefa = { id, titulo, concluido: false}
+
+      return res.status(201).json(novatarefa); //envia a resposta para o servidor
     } catch (erro) {
       return next(new Error("Falha ao salvar tarefa!"));
     }
