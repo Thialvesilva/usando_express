@@ -47,8 +47,8 @@ app.post(
         "INSERT INTO tarefas(titulo, concluido) VALUES(?, ?)",
         [titulo, false],
       );
-      const id = resultado.insertId
-      const novatarefa = { id, titulo, concluido: false}
+      const id = resultado.insertId;
+      const novatarefa = { id, titulo, concluido: false };
 
       return res.status(201).json(novatarefa); //envia a resposta para o servidor
     } catch (erro) {
@@ -57,33 +57,37 @@ app.post(
   },
 );
 
-app.get("/tarefas/:id", (req, res) => {
+app.get("/tarefas/:id", async (req, res) => {
   const id = req.params.id;
+  const [resultado] = await pool.query("SELECT * FROM tarefas WHERE id = ?", [
+    id,
+  ]);
 
-  const tarefa = tarefas.find((t) => t.id === id);
-  if (!tarefa) {
+  if (resultado.length === 0) {
     return res.status(404).json({ erro: "Tarefa não encontrada!" });
   }
-
-  return res.status(200).json(tarefa);
+  return res.status(200).json(resultado[0]);
 });
 
-app.put("/tarefas/:id", (req, res) => {
+app.put("/tarefas/:id", async (req, res) => {
   const id = req.params.id;
-
-  const tarefa = tarefas.find((t) => t.id === id);
-  if (!tarefa) {
-    return res.status(404).json({ erro: "Essa tarefa não existe " });
+  const [tarefa] = await pool.query("SELECT * FROM tarefas WHERE id = ?", [id]);// selecione a tarefa onde o id for igual o da url
+  if (tarefa.length === 0) { // se o array que retornar for vazio essa tarefa nao existe! 
+    return res.status(404).json({ erro: "Essa tarefa não existe!" });
   }
-
-  const { titulo } = req.body;
-
+  const { titulo } = req.body; //titulo recebe o corpo da requisição
   if (typeof titulo !== "string" || titulo.trim() === "") {
     return res.status(400).json({ erro: "O campo título é obrigatório" });
   }
-
-  tarefa.titulo = titulo;
-  return res.status(200).json(tarefa);
+  await pool.query( 
+    "UPDATE tarefas SET titulo = ? WHERE id = ?", //atualize da tabela tarefas o titulo onde id for igual ao da url
+    [titulo, id],
+  );
+  const [tarefaAtualizada] = await pool.query( //selecione a tarefa atualizada com base no mesmo id
+    "SELECT * FROM tarefas WHERE id = ?",
+    [id],
+  );
+  return res.status(200).json(tarefaAtualizada[0]); // retorne ela ao cliente, como é um array vc precisa setar a posição dessa tarefa
 });
 
 app.delete("/tarefas/:id", VerificandoAcesso, (req, res) => {
