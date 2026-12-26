@@ -71,36 +71,37 @@ app.get("/tarefas/:id", async (req, res) => {
 
 app.put("/tarefas/:id", async (req, res) => {
   const id = req.params.id;
-  const [tarefa] = await pool.query("SELECT * FROM tarefas WHERE id = ?", [id]);// selecione a tarefa onde o id for igual o da url
-  if (tarefa.length === 0) { // se o array que retornar for vazio essa tarefa nao existe! 
+  const [tarefa] = await pool.query("SELECT * FROM tarefas WHERE id = ?", [id]); // selecione a tarefa onde o id for igual o da url
+  if (tarefa.length === 0) {
+    // se o array que retornar for vazio essa tarefa nao existe!
     return res.status(404).json({ erro: "Essa tarefa não existe!" });
   }
   const { titulo } = req.body; //titulo recebe o corpo da requisição
   if (typeof titulo !== "string" || titulo.trim() === "") {
     return res.status(400).json({ erro: "O campo título é obrigatório" });
   }
-  await pool.query( 
+  await pool.query(
     "UPDATE tarefas SET titulo = ? WHERE id = ?", //atualize da tabela tarefas o titulo onde id for igual ao da url
     [titulo, id],
   );
-  const [tarefaAtualizada] = await pool.query( //selecione a tarefa atualizada com base no mesmo id
+  const [tarefaAtualizada] = await pool.query(
+    //selecione a tarefa atualizada com base no mesmo id
     "SELECT * FROM tarefas WHERE id = ?",
     [id],
   );
   return res.status(200).json(tarefaAtualizada[0]); // retorne ela ao cliente, como é um array vc precisa setar a posição dessa tarefa
 });
 
-app.delete("/tarefas/:id", VerificandoAcesso, (req, res) => {
+app.delete("/tarefas/:id", VerificandoAcesso, async (req, res) => {
   const id = req.params.id;
 
-  const tamanhoOriginal = tarefas.length;
-  const restantes = tarefas.filter((t) => t.id !== id);
-
-  if (restantes.length === tamanhoOriginal) {
-    return res.status(404).json({ erro: "tarefa não encontrada!" });
+  const [resultado] = await pool.execute("DELETE FROM tarefas WHERE id = ?", [
+    id,
+  ]);
+  if (resultado.affectedRows === 0) {
+    return res.status(404).json({ erro: "Tarefa não encontrada!" });
   }
 
-  tarefas = restantes;
   return res
     .status(200)
     .json({ mensagem: "Sua tarfa foi excluída com sucesso!" });
