@@ -107,15 +107,15 @@ app.delete("/tarefas/:id", VerificandoAcesso, async (req, res) => {
     .json({ mensagem: "Sua tarfa foi excluída com sucesso!" });
 });
 
-app.patch("/tarefas/:id", (req, res) => {
-  const id = req.params.id;
+app.patch("/tarefas/:id", async (req, res) => {
+  const id = req.params.id; //passa o parametro depois da segunda barra da url (ID)
+  const [tarefa] = await pool.query("SELECT * FROM tarefas WHERE id = ?",[id])  // selecione a tarefa onde o id for igual o da url
 
-  const tarefa = tarefas.find((t) => t.id === id);
-  if (!tarefa) {
-    return res.status(404).json({ erro: "Tarefa não encontrada!" });
-  }
+ if(tarefa.length === 0){ //se o array tarefa for igual 0 a tarefa não existe 
+  return res.status(404).json({erro: "Essa tarefa não existe!"})
+ }
 
-  const { concluido } = req.body;
+  const {concluido} = req.body; //concluido recebe o corpo da requisição 
 
   if (typeof concluido !== "boolean") {
     return res.status(400).json({
@@ -123,8 +123,10 @@ app.patch("/tarefas/:id", (req, res) => {
     });
   }
 
-  tarefa.concluido = concluido;
-  return res.status(200).json(tarefa);
+  await pool.query("UPDATE tarefas SET concluido = ? WHERE id = ?", [concluido,id])
+
+  const [tarefaAtualizada] = await pool.query("SELECT * FROM tarefas WHERE id = ?", [id])
+  return res.status(200).json(tarefaAtualizada);
 });
 
 app.use((erro, req, res, next) => {
