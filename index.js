@@ -16,30 +16,43 @@ app.use((req, res, next) => {
 function VerificandoAcesso(req, res, next) {
   console.log("Verificando acesso...");
   const autorizado = true;
+  console.log("Acesso permitido!");
   if (autorizado !== true) {
     return res.status(403).json({ erro: "Acesso negado!" });
   }
 
   next();
 }
-
 app.get("/tarefas", VerificandoAcesso, async (req, res) => {
-  const pagina = req.query.pagina //recebe o parametro dps de "?" na URL no caso a pagina
-  const limite = req.query.limite//recebe o parametro dps de "?" na URL no caso o limite
+  const pagina = Number(req.query.pagina ?? 1); //recebe o parametro dps de "?" na URL no caso a pagina
+  const limite = Number(req.query.limite ?? 10); //recebe o parametro dps de "?" na URL no caso o limite
 
-  const offset = (pagina -1) * limite
-
-  if(pagina < 1 || !Number.isInteger(pagina)){
-    return res.status(400).json({erro:"Dados inválidos!"})
-  }     
-
-  if(!Number.isInteger(limite) || limite > 50 || limite <= 0){
-    return res.status(400).json({erro: "Dados inválidos!"})
+  if (pagina < 1 || !Number.isInteger(pagina)) {
+    return res.status(400).json({ erro: "Dados inválidos!" });
   }
 
-  const [resultado] = await pool.query("SELECT * FROM tarefas");
+  if (!Number.isInteger(limite) || limite > 50 || limite <= 0) {
+    return res.status(400).json({ erro: "Dados inválidos!" });
+  }
 
-  return res.json(resultado);
+  const offset = (pagina - 1) * limite;
+
+  const [tarefas] = await pool.query(
+    "SELECT * FROM tarefas ORDER BY id ASC LIMIT ? OFFSET ?",
+    [limite, offset],
+  );
+
+  const [contagem] = await pool.query("SELECT COUNT(*) AS total FROM tarefas");
+  const totalTarefas = contagem[0].total;
+  const totalPaginas = Math.ceil(totalTarefas / limite);
+
+  return res.json({
+    paginaAtual: pagina,
+    limite,
+    totalTarefas,
+    totalPaginas,
+    tarefas,
+  });
 });
 
 app.post(
@@ -63,10 +76,10 @@ app.post(
       const id = resultado.insertId;
       const novatarefa = { id, titulo, concluido: false };
 
-      console.log("Tarefa Cadastrada com Sucesso!")
+      console.log("Tarefa Cadastrada com Sucesso!");
       return res.status(201).json(novatarefa); //envia a resposta para o servidor
     } catch (erro) {
-      return next(new   ("Falha ao salvar tarefa!"));
+      return next(new "Falha ao salvar tarefa!"());
     }
   },
 );
