@@ -24,6 +24,19 @@ function VerificandoAcesso(req, res, next) {
 }
 
 app.get("/tarefas", VerificandoAcesso, async (req, res) => {
+  const pagina = req.query.pagina //recebe o parametro dps de "?" na URL no caso a pagina
+  const limite = req.query.limite//recebe o parametro dps de "?" na URL no caso o limite
+
+  const offset = (pagina -1) * limite
+
+  if(pagina < 1 || !Number.isInteger(pagina)){
+    return res.status(400).json({erro:"Dados inválidos!"})
+  }     
+
+  if(!Number.isInteger(limite) || limite > 50 || limite <= 0){
+    return res.status(400).json({erro: "Dados inválidos!"})
+  }
+
   const [resultado] = await pool.query("SELECT * FROM tarefas");
 
   return res.json(resultado);
@@ -50,9 +63,10 @@ app.post(
       const id = resultado.insertId;
       const novatarefa = { id, titulo, concluido: false };
 
+      console.log("Tarefa Cadastrada com Sucesso!")
       return res.status(201).json(novatarefa); //envia a resposta para o servidor
     } catch (erro) {
-      return next(new Error("Falha ao salvar tarefa!"));
+      return next(new   ("Falha ao salvar tarefa!"));
     }
   },
 );
